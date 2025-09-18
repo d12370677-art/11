@@ -1,0 +1,477 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幫助一個曾經存在的生命完成最後的旅程</title>
+    <style>
+        body {
+            background-color: #f5f5dc; /* 柔和的米色背景 */
+            font-family: 'Arial', sans-serif;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .section {
+            display: none;
+            max-width: 600px;
+            width: 100%;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #fff;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .active {
+            display: block;
+        }
+        h1, h2 {
+            color: #6b8e23; /* 溫暖的橄欖綠 */
+        }
+        button {
+            background-color: #add8e6; /* 柔和藍色 */
+            border: none;
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #87ceeb;
+        }
+        input, select, textarea {
+            width: 80%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        #drop_zone {
+            border: 2px dashed #ccc;
+            width: 80%;
+            height: 200px;
+            margin: 10px auto;
+            line-height: 200px;
+            color: #aaa;
+            border-radius: 5px;
+        }
+        #preview {
+            max-width: 100%;
+            margin: 10px 0;
+        }
+        .card {
+            background-color: #f0f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        canvas {
+            border: 1px solid #ccc;
+            margin: 10px auto;
+            display: block;
+        }
+        /* 簡單介紹動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-intro {
+            animation: fadeIn 2s ease-in;
+        }
+        /* 光球動畫 */
+        @keyframes floatAway {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-200px); opacity: 0; }
+        }
+        .light-ball {
+            width: 50px;
+            height: 50px;
+            background-color: yellow;
+            border-radius: 50%;
+            margin: 20px auto;
+            animation: floatAway 5s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 初始畫面 -->
+    <section id="intro" class="section active animate-intro">
+        <h1>幫助一個曾經存在的生命完成最後的旅程</h1>
+        <p>透過這個溫暖的旅程，思考生命的意義與死亡的價值。</p>
+        <button onclick="goTo('home')">進入</button>
+    </section>
+
+    <!-- 首頁 -->
+    <section id="home" class="section">
+        <h2>首頁</h2>
+        <p>歡迎來到這個神聖的空間。準備好開始了嗎？</p>
+        <button onclick="goTo('mode_select')">開始</button>
+    </section>
+
+    <!-- 模式選擇 -->
+    <section id="mode_select" class="section">
+        <h2>選擇模式</h2>
+        <button onclick="setMode('game'); goTo('type_select')">敘事遊戲模式</button>
+        <button onclick="setMode('real'); goTo('type_select')">真實回憶模式</button>
+    </section>
+
+    <!-- 種類選擇 -->
+    <section id="type_select" class="section">
+        <h2>種類選擇</h2>
+        <select id="type">
+            <option value="貓">貓</option>
+            <option value="狗">狗</option>
+            <option value="小鳥">小鳥</option>
+            <!-- 可擴充其他種類 -->
+        </select>
+        <button onclick="goTo('fill_profile')">下一步</button>
+    </section>
+
+    <!-- 填寫檔案 -->
+    <section id="fill_profile" class="section">
+        <h2>填寫檔案</h2>
+        <label>名字: <input id="name" type="text"></label><br>
+        <label>死因: <input id="cause" type="text"></label><br>
+        <label>最想說的一段話: <textarea id="words"></textarea></label><br>
+        <button id="random_words_btn" onclick="randomWords()" style="display: none;">隨機生成</button>
+        <button onclick="goTo('insert_image')">下一步</button>
+    </section>
+
+    <!-- 插入圖片 -->
+    <section id="insert_image" class="section">
+        <h2>插入圖片</h2>
+        <div id="drop_zone">拖放照片至此，或點擊選擇檔案 <input type="file" id="file_input" accept="image/*"></div>
+        <img id="preview" style="display: none;">
+        <button onclick="goToConfirm()">下一步</button>
+    </section>
+
+    <!-- 確認檔案 -->
+    <section id="confirm" class="section">
+        <h2>確認檔案</h2>
+        <div id="profile_summary" class="card"></div>
+        <button onclick="confirmYes()">是</button>
+        <button onclick="confirmNo()">否</button>
+    </section>
+
+    <!-- 收集遺憾 (遊戲模式) -->
+    <section id="regrets_collect" class="section">
+        <h2>幫祂把遺憾送走</h2>
+        <p>點擊收集散落的蝴蝶（遺憾）。</p>
+        <canvas id="regrets_canvas" width="400" height="300"></canvas>
+        <p id="collect_status">已收集: 0 / 5</p>
+        <button onclick="startCollect()">開始收集</button>
+    </section>
+
+    <!-- 選擇送走方式 (遊戲模式) -->
+    <section id="send_method" class="section">
+        <h2>選擇送走方式</h2>
+        <button onclick="sendAway('river')">用河送走</button>
+        <button onclick="sendAway('cloud')">放在雲上飛走</button>
+        <button onclick="sendAway('slingshot')">用彈弓射上去</button>
+    </section>
+
+    <!-- 彈弓遊戲 (遊戲模式) -->
+    <section id="slingshot" class="section">
+        <h2>彈弓射擊</h2>
+        <p>拖曳並釋放射擊遺憾。</p>
+        <canvas id="slingshot_canvas" width="400" height="300"></canvas>
+    </section>
+
+    <!-- 故事結局 (遊戲模式) -->
+    <section id="story_ending" class="section">
+        <h2>結局</h2>
+        <p id="ending_message"></p>
+        <button onclick="goTo('ending')">繼續</button>
+    </section>
+
+    <!-- 真實回憶結局 (真實模式) -->
+    <section id="real_ending" class="section">
+        <h2>真實回憶</h2>
+        <p>讓回憶化作光球飄走...</p>
+        <div class="light-ball"></div>
+        <button onclick="goTo('ending')" style="margin-top: 50px;">繼續</button>
+    </section>
+
+    <!-- 結局 (共同) -->
+    <section id="ending" class="section">
+        <h2>旅程結束</h2>
+        <p>感謝您的陪伴。</p>
+        <button onclick="goTo('share')">分享生命檔案？</button>
+        <button onclick="goTo('upload')">否</button>
+    </section>
+
+    <!-- 分享 -->
+    <section id="share" class="section">
+        <h2>建立生命檔案卡</h2>
+        <p>您的檔案已建立，可分享給他人。</p>
+        <button onclick="goTo('home')">返回首頁</button>
+    </section>
+
+    <!-- 上傳/結束 -->
+    <section id="upload" class="section">
+        <h2>上傳至伺服器</h2>
+        <p>檔案已上傳，旅程結束。</p>
+        <button onclick="goTo('home')">返回首頁</button>
+        <button onclick="endGame()">結束</button>
+    </section>
+
+    <!-- 結束畫面 -->
+    <section id="end" class="section">
+        <h2>結束</h2>
+        <p>感謝參與，再見。</p>
+        <button onclick="goTo('intro')">重新開始</button>
+    </section>
+
+    <script>
+        let profileData = {};
+        let currentMode = '';
+        let regrets = [];
+        let collected = 0;
+        let slingshot = { pulling: false, x: 200, y: 250, ballX: 200, ballY: 250, targetY: 50 };
+
+        const randomPhrases = [
+            "我會想你",
+            "謝謝你的陪伴",
+            "再見了，朋友",
+            "永遠愛你",
+            "希望你幸福"
+        ];
+
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'real') {
+                document.getElementById('random_words_btn').style.display = 'block';
+            } else {
+                document.getElementById('random_words_btn').style.display = 'none';
+            }
+        }
+
+        function randomWords() {
+            const randomIndex = Math.floor(Math.random() * randomPhrases.length);
+            document.getElementById('words').value = randomPhrases[randomIndex];
+        }
+
+        function goTo(sectionId) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        function goToConfirm() {
+            profileData.type = document.getElementById('type').value;
+            profileData.name = document.getElementById('name').value;
+            profileData.cause = document.getElementById('cause').value;
+            profileData.words = document.getElementById('words').value;
+            profileData.image = document.getElementById('preview').src || '';
+
+            const summary = `
+                <p>種類：${profileData.type}</p>
+                <p>名字：${profileData.name}</p>
+                <p>死因：${profileData.cause}</p>
+                <p>最想說的話：${profileData.words}</p>
+                ${profileData.image ? `<img src="${profileData.image}" alt="生命照片" style="max-width: 200px;">` : ''}
+            `;
+            document.getElementById('profile_summary').innerHTML = summary;
+            goTo('confirm');
+        }
+
+        function confirmYes() {
+            if (currentMode === 'game') {
+                goTo('regrets_collect');
+            } else {
+                goTo('real_ending');
+            }
+        }
+
+        function confirmNo() {
+            goTo('type_select');
+        }
+
+        function startCollect() {
+            const canvas = document.getElementById('regrets_canvas');
+            const ctx = canvas.getContext('2d');
+            regrets = [];
+            collected = 0;
+            document.getElementById('collect_status').textContent = `已收集: ${collected} / 5`;
+
+            for (let i = 0; i < 5; i++) {
+                regrets.push({
+                    x: Math.random() * 380 + 10,
+                    y: Math.random() * 280 + 10,
+                    dx: (Math.random() - 0.5) * 2,
+                    dy: (Math.random() - 0.5) * 2
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                regrets.forEach(reg => {
+                    if (!reg.collected) {
+                        reg.x += reg.dx;
+                        reg.y += reg.dy;
+                        if (reg.x < 0 || reg.x > 400) reg.dx *= -1;
+                        if (reg.y < 0 || reg.y > 300) reg.dy *= -1;
+                        ctx.beginPath();
+                        ctx.arc(reg.x, reg.y, 10, 0, Math.PI * 2);
+                        ctx.fillStyle = 'orange';
+                        ctx.fill();
+                    }
+                });
+                if (collected < 5) requestAnimationFrame(animate);
+                else goTo('send_method');
+            }
+
+            canvas.addEventListener('click', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const clickY = e.clientY - rect.top;
+                regrets.forEach(reg => {
+                    if (!reg.collected && Math.hypot(clickX - reg.x, clickY - reg.y) < 10) {
+                        reg.collected = true;
+                        collected++;
+                        document.getElementById('collect_status').textContent = `已收集: ${collected} / 5`;
+                    }
+                });
+            });
+
+            animate();
+        }
+
+        function sendAway(method) {
+            if (method === 'river' || method === 'cloud') {
+                document.getElementById('ending_message').textContent = method === 'river' ? '遺憾順河漂走...' : '遺憾飛上雲端...';
+                goTo('story_ending');
+            } else if (method === 'slingshot') {
+                goTo('slingshot');
+                initSlingshot();
+            }
+        }
+
+        function initSlingshot() {
+            const canvas = document.getElementById('slingshot_canvas');
+            const ctx = canvas.getContext('2d');
+            slingshot.ballX = 200;
+            slingshot.ballY = 250;
+            let vx = 0, vy = 0;
+            let flying = false;
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                // 彈弓
+                ctx.beginPath();
+                ctx.moveTo(180, 250);
+                ctx.lineTo(200, 280);
+                ctx.lineTo(220, 250);
+                ctx.stroke();
+
+                // 球
+                ctx.beginPath();
+                ctx.arc(slingshot.ballX, slingshot.ballY, 10, 0, Math.PI * 2);
+                ctx.fillStyle = 'red';
+                ctx.fill();
+
+                // 目標 (天空)
+                ctx.fillStyle = 'blue';
+                ctx.fillRect(0, 0, 400, 50);
+
+                if (flying) {
+                    slingshot.ballX += vx;
+                    slingshot.ballY += vy;
+                    vy += 0.5; // 重力
+
+                    if (slingshot.ballY > 300) {
+                        alert('沒射中，再試一次！');
+                        flying = false;
+                        slingshot.ballX = 200;
+                        slingshot.ballY = 250;
+                    } else if (slingshot.ballY < 50) {
+                        const outcome = Math.random() > 0.5 ? '變成星星' : '爆炸';
+                        document.getElementById('ending_message').textContent = `遺憾${outcome}了！`;
+                        goTo('story_ending');
+                        return;
+                    }
+                    requestAnimationFrame(draw);
+                }
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (flying) return;
+                const rect = canvas.getBoundingClientRect();
+                slingshot.pulling = true;
+                slingshot.x = e.clientX - rect.left;
+                slingshot.y = e.clientY - rect.top;
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (slingshot.pulling) {
+                    const rect = canvas.getBoundingClientRect();
+                    slingshot.ballX = e.clientX - rect.left;
+                    slingshot.ballY = e.clientY - rect.top;
+                    draw();
+                }
+            });
+
+            canvas.addEventListener('mouseup', (e) => {
+                if (slingshot.pulling) {
+                    slingshot.pulling = false;
+                    vx = (200 - slingshot.ballX) / 10;
+                    vy = (250 - slingshot.ballY) / 10;
+                    flying = true;
+                    draw();
+                }
+            });
+
+            draw();
+        }
+
+        function endGame() {
+            goTo('end');
+        }
+
+        // 拖放圖片處理
+        const dropZone = document.getElementById('drop_zone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#aaa';
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.style.borderColor = '#ccc';
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#ccc';
+            const file = e.dataTransfer.files[0];
+            handleFile(file);
+        });
+
+        document.getElementById('file_input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            handleFile(file);
+        });
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('照片大小超過5MB，請選擇較小的檔案。');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('preview').src = e.target.result;
+                    document.getElementById('preview').style.display = 'block';
+                    dropZone.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+    </script>
+</body>
+</html>
+```
